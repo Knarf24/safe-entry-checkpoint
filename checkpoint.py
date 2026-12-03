@@ -23,7 +23,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 MODELS = os.path.join(HERE, "models")
 
 GREEN = (46, 160, 67)  # RGB, images are RGB throughout
-RED = (220, 53, 69)
+ORANGE = (216, 106, 18)  # "please wait": orange, not red
 
 _MEAN = np.array([0.485, 0.456, 0.406], np.float32)
 _STD = np.array([0.229, 0.224, 0.225], np.float32)
@@ -137,7 +137,7 @@ def draw(rgb: np.ndarray, faces: list[Face], mask_required: bool) -> np.ndarray:
     for f in faces:
         x, y, w, h = f.box
         ok = f.masked or not mask_required
-        color = GREEN if ok else RED
+        color = GREEN if ok else ORANGE
         cv2.rectangle(out, (x, y), (x + w, y + h), color, t)
         label = f"{'Mask' if f.masked else 'No mask'} {round(100 * (f.mask_prob if f.masked else 1 - f.mask_prob))}%"
         fs = max(0.5, w / 220)
@@ -157,10 +157,11 @@ def speak(text: str, lang: str = "en") -> str | None:
     if sys.platform == "emscripten":
         import js  # Pyodide bridge to the web page
 
-        js.window.speechSynthesis.cancel()
-        utterance = js.SpeechSynthesisUtterance.new(text)
-        utterance.lang = "en-US" if lang == "en" else lang
-        js.window.speechSynthesis.speak(utterance)
+        # The page's speakText() does the talking; a missing or blocked voice never stops the check.
+        try:
+            js.speakText(text, "en-US" if lang == "en" else lang)
+        except Exception:
+            pass
         return None
     try:
         from gtts import gTTS
