@@ -47,6 +47,12 @@ cd _site && python -m http.server 8000
 
 Then open http://localhost:8000.
 
+## Look
+
+The page is styled like a real entrance: safety tape, the camera inside a door frame, a door sign that
+turns green (**Please come in**) or orange (**Please wait**), an occupancy plaque with one little person per
+space, and a clipboard sign-in sheet for the entry log. Fonts: Barlow and Barlow Condensed (SIL OFL), saved in `web/fonts/`.
+
 ## Fast loading
 
 The page shows straight away and Python starts in the background, so nothing waits on a

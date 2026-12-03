@@ -7,6 +7,16 @@ const MODEL_FILES = [
   "models/mask_head.npz",
 ];
 
+// Python calls this to say the result out loud with the browser's built-in voice.
+window.speakText = (text, lang) => {
+  const synth = window.speechSynthesis;
+  if (!synth || typeof SpeechSynthesisUtterance === "undefined") return;
+  synth.cancel();
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = lang || "en-US";
+  synth.speak(u);
+};
+
 let py = null, door = null, stream = null, mode = "cam", uploaded = null;
 
 function setLoading(text) { $("loadText").textContent = text; }
@@ -91,13 +101,42 @@ function grabFrame() {
   return { data: ctx.getImageData(0, 0, w, h).data, w, h };
 }
 
+const PERSON = '<svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="3"/><path d="M8 10h8l-1 7h-2l-.5 6h-1L11 17H9z"/></svg>';
+let insideNow = 0;
+
+// The occupancy plaque: one little person per space when it fits, a bar for big rooms.
 function showOccupancy(inside) {
+  insideNow = inside;
   const cap = Math.max(1, parseInt($("capacity").value) || 1);
   $("inside").textContent = inside;
   $("cap").textContent = cap;
   const pct = Math.min(100, Math.round((100 * inside) / cap));
-  $("barFill").style.width = pct + "%";
-  $("barFill").style.background = pct < 80 ? "var(--ok)" : pct < 100 ? "var(--warn)" : "var(--bad)";
+  const people = $("people");
+  if (cap <= 40) {
+    if (people.childElementCount !== cap) people.innerHTML = PERSON.repeat(cap);
+    [...people.children].forEach((el, i) => el.classList.toggle("in", i < inside));
+    people.classList.toggle("full", inside >= cap);
+    people.hidden = false;
+    $("bar").hidden = true;
+  } else {
+    people.hidden = true;
+    $("bar").hidden = false;
+    $("barFill").style.width = pct + "%";
+    $("barFill").style.background = pct < 80 ? "var(--ok)" : pct < 100 ? "var(--warn)" : "var(--bad)";
+  }
+}
+
+// The door sign: idle (ready), ok (come in) or bad (please wait).
+function setSign(state, tag, headline, speech) {
+  $("sign").className = "sign " + state;
+  $("signTag").textContent = tag;
+  $("banner").textContent = headline;
+  $("speech").innerHTML = speech;
+}
+
+function showLive() {
+  $("out").hidden = true;
+  $("outTag").hidden = true;
 }
 
 function showLog(rows) {
@@ -128,30 +167,30 @@ async function checkEntry() {
     out.width = w; out.height = h;
     out.getContext("2d").putImageData(new ImageData(new Uint8ClampedArray(pixels.buffer, pixels.byteOffset, w * h * 4), w, h), 0, 0);
     out.hidden = false;
-    const b = $("banner");
-    b.className = "banner " + (result.allowed ? "ok" : "bad");
-    b.textContent = (result.allowed ? "✅ " : "⛔ ") + result.headline;
+    $("outTag").hidden = false;
+    setSign(result.allowed ? "ok" : "bad", result.allowed ? "Please come in" : "Please wait", result.headline, "");
     $("speech").textContent = "🔊 “" + result.speech + "”";
     showOccupancy(result.inside);
     showLog(result.log);
     window.lastResult = result; // handy for testing
   } catch (e) {
     console.error(e);
-    $("banner").className = "banner bad";
-    $("banner").textContent = "Something went wrong: " + e.message;
+    setSign("bad", "Please wait", "Something went wrong", "");
+    $("speech").textContent = e.message;
   }
   $("checkBtn").textContent = "Check entry";
   updateReady();
 }
 
 $("startCam").onclick = startCamera;
-$("tabCam").onclick = () => setMode("cam");
-$("tabUpload").onclick = () => setMode("upload");
+$("tabCam").onclick = () => { showLive(); setMode("cam"); };
+$("tabUpload").onclick = () => { showLive(); setMode("upload"); };
+$("out").onclick = showLive;
 $("file").onchange = () => {
   const f = $("file").files[0];
   if (!f) return;
   const img = $("preview");
-  img.onload = () => { uploaded = true; setMode("upload"); };
+  img.onload = () => { uploaded = true; showLive(); setMode("upload"); };
   img.src = URL.createObjectURL(f);
 };
 $("checkBtn").onclick = checkEntry;
@@ -161,12 +200,11 @@ $("resetBtn").onclick = () => {
   if (!door) return;
   showOccupancy(door.reset());
   showLog([]);
-  $("banner").className = "banner idle";
-  $("banner").textContent = "📷 Ready";
-  $("out").hidden = true;
-  $("speech").textContent = "";
+  setSign("idle", "Ready", "Step up to the door", "Start the camera or upload a photo, then press <b>Check entry</b>.");
+  showLive();
 };
-$("capacity").oninput = () => showOccupancy(parseInt($("inside").textContent) || 0);
+$("capacity").oninput = () => showOccupancy(insideNow);
+showOccupancy(0);
 
 const pyReady = startPython();
 document.documentElement.dataset.ui = "ready";
