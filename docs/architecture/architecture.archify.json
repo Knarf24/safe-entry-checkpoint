@@ -1,0 +1,43 @@
+{
+  "schema_version": 1, "diagram_type": "architecture",
+  "meta": { "title": "Safe Entry Checkpoint: how it works", "output": "safe-entry-checkpoint.html", "quality_profile": "showcase", "locale": "en", "feedback_links": false,
+    "repository": { "url": "https://github.com/knarf24/safe-entry-checkpoint", "provider": "github", "link_mode": "web", "revision": "e2d6eb08d6f262bf2ed782196d610fe2e3a5bb37" } },
+  "layout": { "mode": "auto" },
+  "components": [
+    { "id": "door", "type": "external", "label": "Door camera", "sublabel": "webcam photo",
+      "sources": [ { "path": "web/main.js", "line": 60, "end_line": 63 } ] },
+    { "id": "page", "type": "frontend", "label": "Web page", "sublabel": "main.js",
+      "explanation": "Takes the camera photo, loads Pyodide, OpenCV, the models and the Python files, and shows the COME IN / PLEASE WAIT sign, occupancy and log. Provides the browser voice that Python calls.",
+      "sources": [ { "path": "web/main.js", "line": 1, "end_line": 22 }, { "path": "web/main.js", "line": 26, "end_line": 52, "label": "startPython" } ] },
+    { "id": "state", "type": "backend", "label": "door.py", "sublabel": "count + entry log",
+      "sources": [ { "path": "door.py", "line": 1, "end_line": 12 } ] },
+    { "id": "checker", "type": "backend", "label": "checkpoint.py", "sublabel": "faces · mask check · decision",
+      "explanation": "YuNet finds every face; each crop goes through MobileNetV2 and a small trained logistic-regression head (mask / no mask). decide() lets people in only if masks are worn (when required) and there is room inside; speak() uses the browser voice.",
+      "sources": [ { "path": "checkpoint.py", "line": 51, "end_line": 70 }, { "path": "checkpoint.py", "line": 103, "end_line": 110, "label": "decide" }, { "path": "checkpoint.py", "line": 151, "end_line": 172, "label": "speak" } ] },
+    { "id": "models", "type": "database", "label": "Face + mask models", "sublabel": "YuNet, MobileNetV2, mask head",
+      "sources": [ { "path": "web/main.js", "line": 3, "end_line": 9 }, { "path": "models" } ] },
+    { "id": "voice", "type": "external", "label": "Browser voice", "sublabel": "speechSynthesis",
+      "sources": [ { "path": "web/main.js", "line": 10, "end_line": 20 } ] },
+    { "id": "train", "type": "backend", "label": "train_mask_head.py", "sublabel": "run by hand",
+      "explanation": "Re-trains the mask head on about 4,000 photos from the MIT-licensed Face-Mask-Detection dataset and saves models/mask_head.npz.",
+      "sources": [ { "path": "train_mask_head.py", "line": 1, "end_line": 10 }, { "path": "train_mask_head.py", "line": 32, "end_line": 50 } ] },
+    { "id": "cache", "type": "database", "label": "On-device cache", "sublabel": "sw.js + pyfast.js",
+      "sources": [ { "path": "web/sw.js", "line": 1, "end_line": 10 }, { "path": "web/pyfast.js", "line": 1, "end_line": 6 } ] },
+    { "id": "site", "type": "cloud", "label": "GitHub Pages", "sublabel": "built by Actions",
+      "sources": [ { "path": "build_site.sh", "line": 1, "end_line": 13 } ] }
+  ],
+  "boundaries": [ { "kind": "region", "label": "Runs in the browser; photos never leave the device", "wraps": ["page", "state", "checker", "cache"] } ],
+  "connections": [
+    { "id": "snap", "from": "door", "to": "page", "label": "photo", "variant": "emphasis" },
+    { "id": "serve", "from": "site", "to": "page", "label": "serves" },
+    { "id": "ask", "from": "page", "to": "state", "label": "check photo", "variant": "emphasis" },
+    { "id": "use", "from": "state", "to": "checker", "label": "faces, decide", "variant": "emphasis" },
+    { "id": "load", "from": "models", "to": "checker", "label": "loaded once" },
+    { "id": "say", "from": "checker", "to": "voice", "label": "speaks result", "variant": "dashed" },
+    { "id": "keep", "from": "page", "to": "cache", "label": "registers" },
+    { "id": "retrain", "from": "train", "to": "models", "label": "writes mask head" }
+  ],
+  "cards": [
+    { "dot": "emerald", "title": "Mask model", "items": ["MobileNetV2 features + logistic-regression head", "99% in 5-fold cross-validation on about 4,000 photos"] }
+  ]
+}
