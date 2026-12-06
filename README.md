@@ -29,6 +29,17 @@ Built by combining four GeeksforGeeks Python projects:
    People who pass are added to the count; **Someone left** takes one off.
 4. **Speech:** Python calls the browser's built-in voice to say the result.
 
+## How it fits together
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/architecture/architecture-dark.svg">
+  <img src="docs/architecture/architecture-light.svg" alt="Architecture diagram of Safe Entry Checkpoint: the door camera photo goes to the web page, which asks door.py to check it; checkpoint.py finds faces with YuNet, checks masks with MobileNetV2 and a trained head, decides, and speaks the result with the browser voice, all inside the browser." width="640">
+</picture>
+
+The page sends each door photo to `door.py`, which keeps the count and log and calls `checkpoint.py` to find faces, check masks and decide. All of it runs in the browser through Pyodide, so photos never leave the device.
+Every box is linked to the code it describes in the [interactive version](https://frank-ncube-portfolio.vercel.app/architecture/safe-entry-checkpoint.html).
+The diagram was made with [Archify](https://github.com/tt-a1i/archify) from `docs/architecture/architecture.archify.json`, checked against commit `e2d6eb0`.
+
 ## Files
 
 - `checkpoint.py`: face detection, mask check, decision and speech (plain Python, also runs on a normal install)
