@@ -44,6 +44,7 @@ The diagram was made with [Archify](https://github.com/tt-a1i/archify) from `doc
 
 - `checkpoint.py`: face detection, mask check, decision and speech (plain Python, also runs on a normal install)
 - `door.py`: the checkpoint state (count and log) that the web page calls
+- `tests/test_checkpoint.py`: offline tests for the door decision, the count and the entry log, plus a check that the models load: `python tests/test_checkpoint.py`
 - `web/`: the page (`index.html`, `main.js` for the camera, `style.css`) and the Pyodide runtime with OpenCV
 - `models/`: YuNet face detector, MobileNetV2 and the trained mask head
 - `train_mask_head.py`: re-trains the mask classifier
