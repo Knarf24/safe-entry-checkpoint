@@ -11,14 +11,9 @@ many people are inside, and says the result out loud.
 It is written in **Python** (OpenCV + NumPy) and runs **inside your browser** with
 [Pyodide](https://pyodide.org), so it is hosted free on GitHub Pages and photos never leave your device.
 
-Built by combining four GeeksforGeeks Python projects:
+## Tools used
 
-| GeeksforGeeks project | What it does here |
-|---|---|
-| [Face Mask Detection](https://www.geeksforgeeks.org/python/face-mask-detection-and-thermal-scanner-for-covid-care-python-project/) | Decides *mask* or *no mask* for each face (a mask under the chin counts as no mask) |
-| [Face Detection with Webcam](https://www.geeksforgeeks.org/python/face-detection-using-python-and-opencv-with-webcam/) | Finds faces in the webcam photo with OpenCV |
-| [Count Number of Faces](https://www.geeksforgeeks.org/python/count-number-of-faces-using-python-opencv/) | Counts the people at the door and keeps the occupancy count |
-| [Convert Text to Speech](https://www.geeksforgeeks.org/python/convert-text-speech-python/) | Speaks the result (browser voice in the web app, gTTS on a normal Python install) |
+Python (running in the browser with Pyodide), OpenCV with the YuNet and MobileNetV2 models, NumPy, scikit-learn for training the mask check, JavaScript, and browser speech (gTTS on a computer).
 
 ## How it works
 

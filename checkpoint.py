@@ -1,6 +1,6 @@
 """Core logic for Safe Entry Checkpoint: find faces, check masks, decide, speak.
 
-Combines four GeeksforGeeks Python projects:
+Features:
   * Face detection with OpenCV        -> YuNet face detector (cv2.FaceDetectorYN)
   * Count number of faces             -> len(faces)
   * Face mask detection               -> MobileNetV2 features + trained mask head
